@@ -19,9 +19,12 @@ git clone https://github.com/cbibbs/trainer-sensor-monitor.git
 cd trainer-sensor-monitor
 python3 -m venv .venv
 .venv/bin/pip install -e .
-sudo .venv/bin/python -m openant.udev_rules
+echo 'SUBSYSTEM=="usb", ATTR{idVendor}=="0fcf", MODE="0666"' | sudo tee /etc/udev/rules.d/42-ant-usb-sticks.rules
+sudo udevadm control --reload-rules
+sudo udevadm trigger --subsystem-match=usb --attr-match=idVendor=0fcf --action=add
 ```
 
+The last three commands install a udev rule, which lets your user open the USB stick.
 Unplug the USB stick and plug it in again after the last command.
 
 ### Bluetooth (optional)
