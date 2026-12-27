@@ -1,0 +1,54 @@
+# Plan
+
+## Hardware
+
+| Part | Role |
+|---|---|
+| Raspberry Pi (model to be confirmed) | Runs this software |
+| ANT+ USB stick | Receives ANT+ |
+| power2max NGeco | Power meter on the crank. Zwift does not use it. |
+| Polar H10 | Heart rate strap |
+| Hammer trainer | Gives Zwift its power data |
+
+## Questions for the probe
+
+1. Does the NGeco send battery page 82 over ANT+, by itself or on request? Which fields are filled in?
+2. Does the NGeco have the Bluetooth battery service?
+3. Does the H10 send battery page 7 over ANT+?
+4. Does the H10 give its battery percentage over Bluetooth without pairing?
+
+## What we know
+
+| Fact | Source |
+|---|---|
+| The H10 allows two Bluetooth connections. This is on by default. | Polar H10 manual |
+| The H10 has a "Secure mode", on by default. Protected data needs pairing. | Polar H10 manual |
+| The H10 gives beat intervals, ECG (130 Hz) and accelerometer data (25 to 200 Hz). | Polar BLE SDK |
+| The NGeco sends power and cadence. Torque, left/right balance and pedal smoothness are a paid upgrade. | power2max manual |
+| The NGeco uses a CR2450 battery for about 400 hours. Its accuracy is ±2%. | power2max manual |
+| `openant` decodes page 82, but not heart rate page 7. | openant 1.3.4 source |
+
+Not confirmed: the exact layout of ANT+ pages 7 and 82. We could not open the official documents.
+Recordings keep the raw bytes, so they can be decoded again.
+
+## Steps
+
+1. **Probe** (written, needs a run on the Pi). It answers the questions above.
+2. **Ride logger.** Start when pedalling starts, and save one file for each ride. First examine
+   [PowerLogger](https://codeberg.org/nielsveenman/PowerLogger), which may already do this.
+3. **Compare the NGeco with the Hammer.** Align the log with the Zwift ride. Show the difference, drift and dropouts.
+4. **Battery history and alerts.** The design depends on the probe results.
+5. **Live page** for a phone. Optional.
+6. **ECG recording.** Optional.
+
+Do not design steps 2 to 6 in detail before the probe results are here.
+
+## Decisions
+
+| Decision | Reason |
+|---|---|
+| Probe first | We do not know what the sensors send. |
+| Read the NGeco over ANT+ | Many receivers can listen at the same time. |
+| Read the H10 over Bluetooth | ECG is available only there. |
+| Scan before reading | The Hammer can look like a second power meter, so the user must select the device. |
+| Python, `openant` and `bleak` | They cover ANT+ and Bluetooth on the Pi. |
