@@ -4,7 +4,7 @@
 
 | Part | Role |
 |---|---|
-| Raspberry Pi (model to be confirmed) | Runs this software |
+| Raspberry Pi Model B+ V1.2 (2014) | Runs this software. One slow core, 512 MB, no Wi-Fi, no Bluetooth |
 | ANT+ USB stick | Receives ANT+ |
 | power2max NGeco | Power meter on the crank. Zwift does not use it. |
 | Polar H10 | Heart rate strap |
@@ -38,8 +38,8 @@ Recordings keep the raw bytes, so they can be decoded again.
    [PowerLogger](https://codeberg.org/nielsveenman/PowerLogger), which may already do this.
 3. **Compare the NGeco with the Hammer.** Align the log with the Zwift ride. Show the difference, drift and dropouts.
 4. **Battery history and alerts.** The design depends on the probe results.
-5. **Live page** for a phone. Optional.
-6. **ECG recording.** Optional.
+5. **Live page** for a phone. Optional. Keep it light: the Pi is slow.
+6. **ECG recording.** Optional. Needs Bluetooth.
 
 Do not design steps 2 to 6 in detail before the probe results are here.
 
@@ -49,6 +49,6 @@ Do not design steps 2 to 6 in detail before the probe results are here.
 |---|---|
 | Probe first | We do not know what the sensors send. |
 | Read the NGeco over ANT+ | Many receivers can listen at the same time. |
-| Read the H10 over Bluetooth | ECG is available only there. |
+| Read the H10 over ANT+ for heart rate; Bluetooth is optional | The Pi has no Bluetooth. Battery percentage and ECG may need an adapter or another computer. |
 | Scan before reading | The Hammer can look like a second power meter, so the user must select the device. |
 | Python, `openant` and `bleak` | They cover ANT+ and Bluetooth on the Pi. |

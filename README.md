@@ -8,7 +8,10 @@ See [docs/plan.md](docs/plan.md) for the plan and the reasons.
 
 ## Install on the Pi
 
-You need Python 3.10 or later, an ANT+ USB stick, and Bluetooth.
+You need Python 3.10 or later and an ANT+ USB stick.
+
+The Raspberry Pi Model B+ (2014) has no Wi-Fi and no Bluetooth. Use a 32-bit Raspberry Pi OS Lite and an
+Ethernet cable. ANT+ needs only the USB stick. For Bluetooth, see the next section.
 
 ```bash
 sudo apt install -y git python3-venv libusb-1.0-0
@@ -20,6 +23,17 @@ sudo .venv/bin/python -m openant.udev_rules
 ```
 
 Unplug the USB stick and plug it in again after the last command.
+
+### Bluetooth (optional)
+
+Use a USB Bluetooth adapter (version 4.0 or later, supported by Linux) on the Pi, or use a laptop with Bluetooth
+near the trainer. On that computer, clone the repository, make the `.venv`, and then run:
+
+```bash
+.venv/bin/pip install -e '.[ble]'
+```
+
+On Windows, use `.venv\Scripts\` in place of `.venv/bin/`.
 
 ## Use
 

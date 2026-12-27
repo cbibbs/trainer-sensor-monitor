@@ -40,7 +40,12 @@ def run(args):
             return True
         kind = ant_pages.HEART_RATE if args.kind == "hr" else ant_pages.POWER
         return ant_probe.read(args.number, kind, args.seconds, args.folder)
-    from . import ble_probe
+    try:
+        from . import ble_probe
+    except ModuleNotFoundError as error:
+        if error.name != "bleak":
+            raise
+        sys.exit("Bluetooth support is not installed. Run: pip install -e '.[ble]'")
     if args.command == "ble-scan":
         asyncio.run(ble_probe.scan(args.seconds))
         return True

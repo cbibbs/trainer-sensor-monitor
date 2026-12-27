@@ -7,10 +7,11 @@ name = "trainer-sensor-monitor"
 version = "0.1.0"
 description = "Find out what a power meter and heart rate strap really send over ANT+ and Bluetooth"
 requires-python = ">=3.10"
-dependencies = ["openant>=1.3.4,<2", "bleak>=3.1,<4"]
+dependencies = ["openant>=1.3.4,<2"]
 
 [project.optional-dependencies]
-dev = ["pytest"]
+ble = ["bleak>=3.1,<4"]
+dev = ["pytest", "bleak>=3.1,<4"]
 
 [project.scripts]
 sensor-probe = "sensor_probe.cli:main"
