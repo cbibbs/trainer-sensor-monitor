@@ -17,6 +17,20 @@
 3. Does the H10 send battery page 7 over ANT+?
 4. Does the H10 give its battery percentage over Bluetooth without pairing?
 
+## Answers
+
+From the first real scan on the Pi (`ant-scan`, 30 s, 2026-12-28, without the H10):
+
+| Question | Answer |
+|---|---|
+| 1. NGeco, page 82 | **Yes.** The NGeco sends page 82, and `ant-scan` receives it without a request. It fills in the voltage, the status and the hours of use. That is more than "low". `ant-read` has not run yet. |
+| 2. NGeco, Bluetooth | Not tested. |
+| 3. H10, page 7 | Not tested. |
+| 4. H10, Bluetooth | Not tested. |
+
+The "made by" line separates the two power meters: the NGeco shows "Saxonar (power2max)", and the Hammer shows "Saris".
+The Hammer sent no battery page in this scan.
+
 ## What we know
 
 | Fact | Source |
@@ -28,12 +42,13 @@
 | The NGeco uses a CR2450 battery for about 400 hours. Its accuracy is ±2%. | power2max manual |
 | `openant` decodes page 82, but not heart rate page 7. | openant 1.3.4 source |
 
-Not confirmed: the exact layout of ANT+ pages 7 and 82. We could not open the official documents.
-Recordings keep the raw bytes, so they can be decoded again.
+The decoding of ANT+ pages 7 and 82 agrees with copies of the official documents: Common Data Pages Rev 3.1
+(D00001198) and Heart Rate Rev 2.1 (D00000693). These can be old revisions, so recordings still keep the raw bytes.
+The operating time should go back to zero when the battery is replaced. The NGeco has not been checked for this.
 
 ## Steps
 
-1. **Probe** (written, needs a run on the Pi). It answers the questions above.
+1. **Probe** (runs on the Pi; the H10 and Bluetooth checks remain). It answers the questions above.
 2. **Ride logger.** Start when pedalling starts, and save one file for each ride. First examine
    [PowerLogger](https://codeberg.org/nielsveenman/PowerLogger), which may already do this.
 3. **Compare the NGeco with the Hammer.** Align the log with the Zwift ride. Show the difference, drift and dropouts.
