@@ -12,10 +12,12 @@
 
 ## Questions for the probe
 
+Battery data over ANT+ **or** Bluetooth is enough for each sensor. ANT+ comes first, and Bluetooth is only a fallback.
+
 1. Does the NGeco send battery page 82 over ANT+, by itself or on request? Which fields are filled in?
-2. Does the NGeco have the Bluetooth battery service?
+2. Does the NGeco have the Bluetooth battery service? (Only if question 1 gives no useful data.)
 3. Does the H10 send battery page 7 over ANT+?
-4. Does the H10 give its battery percentage over Bluetooth without pairing?
+4. Does the H10 give its battery percentage over Bluetooth without pairing? (Only if question 3 gives no useful data.)
 
 ## Answers
 
@@ -24,9 +26,9 @@ From the first real scan on the Pi (`ant-scan`, 30 s, 2026-12-28, without the H1
 | Question | Answer |
 |---|---|
 | 1. NGeco, page 82 | **Yes.** The NGeco sends page 82, and `ant-scan` receives it without a request. It fills in the voltage, the status and the hours of use. That is more than "low". `ant-read` has not run yet. |
-| 2. NGeco, Bluetooth | Not tested. |
+| 2. NGeco, Bluetooth | Not necessary, because ANT+ gives the data. |
 | 3. H10, page 7 | Not tested. |
-| 4. H10, Bluetooth | Not tested. |
+| 4. H10, Bluetooth | Not tested. Necessary only if ANT+ gives no useful data. |
 
 The "made by" line separates the two power meters: the NGeco shows "Saxonar (power2max)", and the Hammer shows "Saris".
 The Hammer sent no battery page in this scan.
@@ -48,7 +50,7 @@ The operating time should go back to zero when the battery is replaced. The NGec
 
 ## Steps
 
-1. **Probe** (runs on the Pi; the H10 and Bluetooth checks remain). It answers the questions above.
+1. **Probe** (runs on the Pi; the H10 check remains). It answers the questions above.
 2. **Ride logger.** Start when pedalling starts, and save one file for each ride. First examine
    [PowerLogger](https://codeberg.org/nielsveenman/PowerLogger), which may already do this.
 3. **Compare the NGeco with the Hammer.** Align the log with the Zwift ride. Show the difference, drift and dropouts.
