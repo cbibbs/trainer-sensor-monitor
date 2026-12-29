@@ -7,11 +7,20 @@ so every recording also keeps the raw bytes.
 
 HEART_RATE = 120
 POWER = 11
+SPEED_CADENCE, CADENCE, SPEED = 121, 122, 123
 DEVICE_TYPES = {HEART_RATE: "heart rate", POWER: "power", 17: "trainer (FE-C)",
-                121: "speed+cadence", 122: "cadence", 123: "speed"}
+                SPEED_CADENCE: "speed+cadence", CADENCE: "cadence", SPEED: "speed",
+                16: "remote control", 20: "electric bike", 25: "environment",
+                34: "shifting", 35: "bike light", 36: "bike light (shared)",
+                40: "radar", 48: "tire pressure", 115: "dropper seatpost",
+                119: "weight scale", 124: "foot pod"}
 MANUFACTURERS = {1: "Garmin", 9: "Saris", 29: "Saxonar (power2max)", 32: "Wahoo",
-                 123: "Polar"}
+                 81: "Bontrager", 123: "Polar"}
 BATTERY_STATUS = {1: "new", 2: "good", 3: "ok", 4: "low", 5: "critical"}
+
+
+def type_name(device_type):
+    return DEVICE_TYPES.get(device_type, f"type {device_type}")
 
 
 def manufacturer_name(number):
@@ -19,8 +28,10 @@ def manufacturer_name(number):
 
 
 def page_number(device_type, data):
-    """Heart rate straps flip the top bit of byte 0; it is not part of the page number."""
-    return data[0] & 0x7F if device_type == HEART_RATE else data[0]
+    """Some sensors flip the top bit of byte 0; it is not part of the page number."""
+    if device_type == SPEED_CADENCE:
+        return 0  # This type has one layout and no page number.
+    return data[0] & 0x7F if device_type in (HEART_RATE, CADENCE, SPEED) else data[0]
 
 
 def _voltage_and_status(fraction, descriptor):
@@ -37,6 +48,14 @@ def decode(device_type, data):
     """Return the useful fields of one page, or {} if the page is not decoded."""
     page = page_number(device_type, data)
     out = {}
+    if device_type == SPEED_CADENCE:
+        return out
+    if device_type in (CADENCE, SPEED):
+        if page == 2:
+            out["manufacturer"] = manufacturer_name(data[1])
+        elif page == 4:
+            out["battery"] = {"percent": None, **_voltage_and_status(data[2], data[3])}
+        return out
     if device_type == HEART_RATE:
         out["heart_rate"] = data[7]
         if page == 1:

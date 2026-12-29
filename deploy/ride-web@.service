@@ -1,0 +1,18 @@
+# Starts the web page with the Pi. See "Web page" in the README.
+[Unit]
+Description=Trainer sensor monitor: web page for %i
+After=network.target
+
+[Service]
+User=%i
+WorkingDirectory=/home/%i/trainer-sensor-monitor
+ExecStart=/home/%i/trainer-sensor-monitor/.venv/bin/sensor-probe web --live /run/ride-log/live.json
+Environment=PYTHONUNBUFFERED=1
+# The Pi has one slow core. The ride logger must always go first.
+Nice=15
+NoNewPrivileges=yes
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
