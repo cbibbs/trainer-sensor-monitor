@@ -21,13 +21,13 @@ Battery data over ANT+ **or** Bluetooth is enough for each sensor. ANT+ comes fi
 
 ## Answers
 
-From the first real runs on the Pi (`ant-scan` and `ant-read power`, 2026-12-28):
+From the first real runs on the Pi (`ant-scan` and `ant-read`, 2026-12-28):
 
 | Question | Answer |
 |---|---|
 | 1. NGeco, page 82 | **Yes.** The NGeco sends page 82, and `ant-scan` receives it without a request. It fills in the voltage, the status and the hours of use. That is more than "low". It also accepts the request from `ant-read`. |
 | 2. NGeco, Bluetooth | Not necessary, because ANT+ gives the data. |
-| 3. H10, page 7 | **Yes.** The H10 sends page 7 by itself, with a percentage and a status, but no voltage. The first value was 100%, status "ok". |
+| 3. H10, page 7 | **Yes.** The H10 sends page 7 by itself, with a percentage and a status, but no voltage. It did not answer the request for its operating time (page 1). All values on this evening were 100%, status "ok". |
 | 4. H10, Bluetooth | Not necessary, because ANT+ gives the data. |
 
 Both sensors send more than "low" over ANT+, so the project does not need Bluetooth for battery data.
@@ -40,7 +40,9 @@ The NGeco's voltage and status are not steady. In three runs on the same evening
 not enough to judge the battery, so step 4 must use many readings.
 
 The ANT+ stick did not answer one time, when `ant-read` started soon after a scan. The cause is not proven. The probe
-now resets the stick when it stops, and tries again when it starts. The ride logger must also recover without help.
+now resets the stick when it stops, and tries again when it starts. With this
+change, five scans and one read in sequence started without a problem on the Pi. The stick did not fail in that test, so
+the second try has run only with a simulated stick. The ride logger must also recover without help.
 
 We do not know how exact the H10 percentage is, or how it relates to the status. Only later readings can show this.
 
