@@ -96,6 +96,12 @@ Stop it with Ctrl+C. List the rides with their average power, heart rate and bat
 .venv/bin/sensor-probe ride-list
 ```
 
+Compare the two power meters in the newest ride, second by second:
+
+```bash
+.venv/bin/sensor-probe ride-compare
+```
+
 For each ride, `recordings/` gets a `-ride.jsonl` file with all the raw messages and a `-ride.json` file with the summary.
 
 To start the logger with the Pi (this expects the repository in your home folder):

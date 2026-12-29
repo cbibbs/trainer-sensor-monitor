@@ -27,6 +27,8 @@ def parser():
     add("report", "Compare the results so far.")
     add("ride-log", "Record rides. Each ride starts and stops by itself.")
     add("ride-list", "List the recorded rides.")
+    ride = add("ride-compare", "Compare the two power meters in one ride.")
+    ride.add_argument("file", nargs="?", help="a -ride.jsonl file (default: the newest ride)")
     return top
 
 
@@ -42,6 +44,11 @@ def run(args):
     if args.command == "ride-list":
         from . import rides
         print(rides.table(args.folder))
+        return True
+    if args.command == "ride-compare":
+        from . import compare
+        path = args.file or compare.newest(args.folder)
+        print(compare.compare(path) if path else f"No rides in {args.folder}.")
         return True
     if args.command.startswith("ant"):
         from . import ant_pages, ant_probe
