@@ -65,7 +65,8 @@ The operating time should go back to zero when the battery is replaced. The NGec
 
 1. **Probe** (done). It answered the questions above.
 2. **Ride logger** (has recorded one real ride on the Pi). It starts when pedalling starts, and saves one file for each
-   ride and a summary with the battery data. The automatic end and the start with the Pi are not tested there yet.
+   ride and a summary with the battery data. The service runs on the Pi. The automatic end
+   and the start after a restart of the Pi are not tested there yet.
 3. **Compare the NGeco with the Hammer** (works on the first real ride). `ride-compare` shows the difference, drift and
    missing data. In that ride, the Hammer read about 3% higher than the NGeco, with no missing data and no delay. A
    crank meter normally reads a little higher than a trainer, so one meter or both are not exact. One ride is not enough
