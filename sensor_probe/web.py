@@ -75,6 +75,10 @@ def server(folder, live=None, port=8080):
             ride = RIDE.fullmatch(path)
             if path in PAGES:
                 name, kind = PAGES[path]
+                # The Wi-Fi of the Pi can be slow. Do not send a file that the browser has already.
+                changed = self.date_time_string((STATIC / name).stat().st_mtime)
+                if self.headers.get("If-Modified-Since") == changed:
+                    return self._head(304, kind, 0)
                 self._file(STATIC / name, kind)
             elif path in data:
                 self._file(data[path], "application/json")
@@ -114,7 +118,8 @@ def server(folder, live=None, port=8080):
         def _head(self, status, kind, size, cache="no-cache", changed=None, extra=None):
             self.send_response(status)
             self.send_header("Content-Type", f"{kind}; charset=utf-8")
-            self.send_header("Content-Length", str(size))
+            if status != 304:
+                self.send_header("Content-Length", str(size))
             self.send_header("Cache-Control", cache)
             if changed is not None:
                 self.send_header("Last-Modified", self.date_time_string(changed))

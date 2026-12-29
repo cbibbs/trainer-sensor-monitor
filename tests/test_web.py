@@ -67,3 +67,9 @@ def test_a_finished_ride_is_sent_compressed(site):
     assert int(answer.headers["X-Full-Size"]) == len(original) and gzip.decompress(small) == original
     assert [path.name for path in site.folder.glob("*.gz")] == [f"{name}.jsonl.gz"]  # not the broken ride
     assert not list(site.folder.glob("*.tmp"))
+
+
+def test_a_page_file_is_not_sent_twice(site):
+    changed = site.get("/app.js").headers["Last-Modified"]
+    with pytest.raises(HTTPError, match="304"):
+        site.get(Request(f"{site.address}/app.js", headers={"If-Modified-Since": changed}))

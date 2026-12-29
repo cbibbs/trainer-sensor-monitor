@@ -87,7 +87,7 @@ Do not design steps 4 and 6 in detail before there are results from more real ri
 | Record raw messages of all ANT+ devices during a ride | We can decode them again, and step 3 needs the Hammer too. |
 | Outside a ride, keep only a list of the devices, without raw messages | Raw messages all day would fill the SD card. |
 | The browser decodes the rides and draws the charts; the Pi only sends files | The Pi is slow, and the logger must not lose messages. |
-| The web service makes a compressed copy of each finished ride, once | Rides loaded very slowly. The copy is much smaller. |
+| The web service makes a compressed copy of each finished ride, once | The Wi-Fi at the trainer is weak: a ride of 2 MB took 40 s to reach the Mac, but 0.06 s inside the Pi. The copy is much smaller. |
 | The web page is a separate service, and gets live data from a file in memory | Only one program can use the ANT+ stick. A problem in the page cannot stop the logger, and the SD card does not wear out. |
 | Compare second by second, from the running total in ANT+ page 16 | The average of the received messages depends on lost messages, sleep and zeros, so it is not fair. |
 | Compare by power only in 30-second blocks with an even effort | Sorting single seconds gave a false pattern, because the two meters do not follow short changes in the same way. |
