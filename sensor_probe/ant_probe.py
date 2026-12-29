@@ -30,7 +30,7 @@ def _close(node):
         node.stop()
 
 
-def _open_node():
+def _start_node():
     """Start the stick. Sometimes it does not answer; starting again also resets its USB side."""
     for tries_left in reversed(range(START_TRIES)):
         node = Node()
@@ -48,8 +48,8 @@ def _open_node():
 
 
 @contextmanager
-def _node():
-    node = _open_node()
+def open_node():
+    node = _start_node()
     try:
         yield node
     finally:
@@ -65,12 +65,23 @@ def _merge(seen, fields):
     seen.update({key: value for key, value in fields.items() if value is not None})
 
 
+def open_scan(node, on_data):
+    """Receive from every ANT+ sensor in range. This only listens; it sends nothing."""
+    channel = node.new_channel(Channel.Type.UNIDIRECTIONAL_RECEIVE_ONLY, 0, 0)
+    channel.on_broadcast_data = on_data
+    channel.on_acknowledge_data = on_data
+    channel.set_id(0, 0, 0)
+    channel.set_period(0)
+    channel.set_rf_freq(ANTPLUS_FREQUENCY)
+    channel.enable_extended_messages(1)
+    channel.open_rx_scan_mode()
+    _listen(node)
+
+
 def scan(seconds, folder):
     """List every ANT+ sensor in range. This only listens; it sends nothing."""
     devices = {}
-    with Recording(folder, "ant-scan") as recording, _node() as node:
-        channel = node.new_channel(Channel.Type.UNIDIRECTIONAL_RECEIVE_ONLY, 0, 0)
-
+    with Recording(folder, "ant-scan") as recording, open_node() as node:
         def on_data(data):
             if len(data) < 13:
                 return
@@ -80,14 +91,7 @@ def scan(seconds, folder):
             device["pages"].add(pages.page_number(kind, data))
             _merge(device, pages.decode(kind, data))
 
-        channel.on_broadcast_data = on_data
-        channel.on_acknowledge_data = on_data
-        channel.set_id(0, 0, 0)
-        channel.set_period(0)
-        channel.set_rf_freq(ANTPLUS_FREQUENCY)
-        channel.enable_extended_messages(1)
-        channel.open_rx_scan_mode()
-        _listen(node)
+        open_scan(node, on_data)
         print(f"Listening for {seconds} s. Wear the strap and turn the cranks.")
         time.sleep(seconds)
     if not devices:
@@ -114,7 +118,7 @@ def read(number, kind, seconds, folder):
     """Follow one sensor and ask it for its battery and product pages."""
     label = pages.DEVICE_TYPES[kind]
     seen, page_set = {}, set()
-    with Recording(folder, f"ant-{number}") as recording, _node() as node:
+    with Recording(folder, f"ant-{number}") as recording, open_node() as node:
         channel = node.new_channel(Channel.Type.BIDIRECTIONAL_RECEIVE)
         first = threading.Event()
 

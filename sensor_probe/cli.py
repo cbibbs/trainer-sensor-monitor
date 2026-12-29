@@ -25,6 +25,8 @@ def parser():
     ble.add_argument("address", help="address from ble-scan")
     ble.add_argument("--pair", action="store_true", help="pair before reading")
     add("report", "Compare the results so far.")
+    add("ride-log", "Record rides. Each ride starts and stops by itself.")
+    add("ride-list", "List the recorded rides.")
     return top
 
 
@@ -32,6 +34,14 @@ def run(args):
     if args.command == "report":
         from .recording import report
         print(report(args.folder))
+        return True
+    if args.command == "ride-log":
+        from . import rides
+        rides.log(args.folder)
+        return True
+    if args.command == "ride-list":
+        from . import rides
+        print(rides.table(args.folder))
         return True
     if args.command.startswith("ant"):
         from . import ant_pages, ant_probe
@@ -68,6 +78,9 @@ def main():
                 isinstance(error, FileNotFoundError) or "Bleak" in type(error).__name__):
             sys.exit(f"Bluetooth failed: {error or type(error).__name__}. "
                      "Check it with: bluetoothctl show")
+        if getattr(error, "errno", None) == 16:
+            sys.exit("Another program uses the ANT+ stick. If it is the ride logger, stop it with: "
+                     "sudo systemctl stop ride-log@$USER")
         if getattr(error, "errno", None) == 13:
             sys.exit("No permission to use the USB stick. Install the udev rule (see README).")
         raise

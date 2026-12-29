@@ -11,13 +11,21 @@ class Recording:
     def __init__(self, folder, name):
         folder = Path(folder)
         folder.mkdir(parents=True, exist_ok=True)
-        self.path = folder / f"{time.strftime('%Y%m%d-%H%M%S')}-{name}.jsonl"
-        self._file = self.path.open("w")
+        # The clock of the Pi can go back after a restart. Never overwrite a recording.
+        stamp, extra = time.strftime("%Y%m%d-%H%M%S"), 1
+        self.path = folder / f"{stamp}-{name}.jsonl"
+        while self.path.exists():
+            extra += 1
+            self.path = folder / f"{stamp}-{extra}-{name}.jsonl"
+        self._file = self.path.open("x")
 
     def __enter__(self):
         return self
 
     def __exit__(self, *_):
+        self.close()
+
+    def close(self):
         self._file.close()
 
     def add(self, **fields):

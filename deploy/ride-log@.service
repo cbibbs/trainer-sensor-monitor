@@ -1,0 +1,14 @@
+# Starts the ride logger with the Pi. See "Record rides" in the README.
+[Unit]
+Description=Trainer sensor monitor: ride logger for %i
+
+[Service]
+User=%i
+WorkingDirectory=/home/%i/trainer-sensor-monitor
+ExecStart=/home/%i/trainer-sensor-monitor/.venv/bin/sensor-probe ride-log
+Environment=PYTHONUNBUFFERED=1
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

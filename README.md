@@ -81,6 +81,37 @@ Wear the strap, and turn the cranks. The power meter goes to sleep about two min
    .venv/bin/sensor-probe report
    ```
 
+## Record rides
+
+The ride logger listens all the time, but writes only during a ride. A ride starts after you pedal for 10 seconds, and
+ends 5 minutes after the last pedal stroke. The logger only listens, so it does not disturb Zwift.
+
+```bash
+.venv/bin/sensor-probe ride-log
+```
+
+Stop it with Ctrl+C. List the rides with their average power, heart rate and battery data:
+
+```bash
+.venv/bin/sensor-probe ride-list
+```
+
+For each ride, `recordings/` gets a `-ride.jsonl` file with all the raw messages and a `-ride.json` file with the summary.
+
+To start the logger with the Pi (this expects the repository in your home folder):
+
+```bash
+sudo cp deploy/ride-log@.service /etc/systemd/system/
+sudo systemctl enable --now ride-log@$USER
+```
+
+See what it does with `journalctl -u ride-log@$USER -f`. Only one program can use the ANT+ stick, so stop the logger
+before you use `ant-scan` or `ant-read`:
+
+```bash
+sudo systemctl stop ride-log@$USER
+```
+
 ## Privacy
 
 `recordings/` holds heart data and serial numbers. Git ignores it. This repository is public, so do not add those files.
