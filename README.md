@@ -123,7 +123,8 @@ sudo systemctl stop ride-log@$USER
 The web page shows two things:
 
 - **Devices:** every ANT+ device that the logger sees now or saw before, also bike lights or sensors of a neighbour.
-- **Rides:** each ride with charts of power, heart rate and cadence, and the devices in it.
+- **Rides:** each ride with charts of power, heart rate and cadence, and the devices in it. For the
+  power meters, you can change the smoothing, zoom to a part, and see the difference.
 
 The Pi only sends files, and your browser does the calculations. To start the page with the Pi:
 
