@@ -21,21 +21,25 @@ Battery data over ANT+ **or** Bluetooth is enough for each sensor. ANT+ comes fi
 
 ## Answers
 
-From the first real runs on the Pi (`ant-scan` and `ant-read power`, 2026-12-28, without the H10):
+From the first real runs on the Pi (`ant-scan` and `ant-read power`, 2026-12-28):
 
 | Question | Answer |
 |---|---|
 | 1. NGeco, page 82 | **Yes.** The NGeco sends page 82, and `ant-scan` receives it without a request. It fills in the voltage, the status and the hours of use. That is more than "low". It also accepts the request from `ant-read`. |
 | 2. NGeco, Bluetooth | Not necessary, because ANT+ gives the data. |
-| 3. H10, page 7 | Not tested. |
-| 4. H10, Bluetooth | Not tested. Necessary only if ANT+ gives no useful data. |
+| 3. H10, page 7 | **Yes.** The H10 sends page 7 by itself, with a percentage and a status, but no voltage. The first value was 100%, status "ok". |
+| 4. H10, Bluetooth | Not necessary, because ANT+ gives the data. |
+
+Both sensors send more than "low" over ANT+, so the project does not need Bluetooth for battery data.
 
 The "made by" line separates the two power meters: the NGeco shows "Saxonar (power2max)", and the Hammer shows "Saris".
-The Hammer sent no battery page in the scan.
+The Hammer sent no battery page in a 120 s scan.
 
-The NGeco's voltage and status are not steady. Between two runs on the same evening, the voltage went from 2.79 V to
-2.95 V and the status from "good" to "new", while the hours went up by 0.1. The cause is not known. One reading is
+The NGeco's voltage and status are not steady. In three runs on the same evening, the voltage was 2.79 V, 2.95 V and
+2.94 V, and the status went from "good" to "new", while the hours went up by 0.1. The cause is not known. One reading is
 not enough to judge the battery, so step 4 must use many readings.
+
+We do not know how exact the H10 percentage is, or how it relates to the status. Only later readings can show this.
 
 ## What we know
 
@@ -54,7 +58,7 @@ The operating time should go back to zero when the battery is replaced. The NGec
 
 ## Steps
 
-1. **Probe** (runs on the Pi; the H10 check remains). It answers the questions above.
+1. **Probe** (done). It answered the questions above.
 2. **Ride logger.** Start when pedalling starts, and save one file for each ride. First examine
    [PowerLogger](https://codeberg.org/nielsveenman/PowerLogger), which may already do this.
 3. **Compare the NGeco with the Hammer.** Align the log with the Zwift ride. Show the difference, drift and dropouts.
@@ -62,7 +66,7 @@ The operating time should go back to zero when the battery is replaced. The NGec
 5. **Live page** for a phone. Optional. Keep it light: the Pi is slow.
 6. **ECG recording.** Optional. Needs Bluetooth.
 
-Do not design steps 2 to 6 in detail before the probe results are here.
+The probe results are here, so step 2 can start.
 
 ## Decisions
 
@@ -70,6 +74,6 @@ Do not design steps 2 to 6 in detail before the probe results are here.
 |---|---|
 | Probe first | We do not know what the sensors send. |
 | Read the NGeco over ANT+ | Many receivers can listen at the same time. |
-| Read the H10 over ANT+ for heart rate; Bluetooth is optional | The Pi has no Bluetooth. Battery percentage and ECG may need an adapter or another computer. |
+| Read the H10 over ANT+ for heart rate and battery; Bluetooth is optional | The H10 sends its battery percentage over ANT+. The Pi has no Bluetooth, so only ECG needs an adapter or another computer. |
 | Scan before reading | The Hammer can look like a second power meter, so the user must select the device. |
 | Python, `openant` and `bleak` | They cover ANT+ and Bluetooth on the Pi. |
