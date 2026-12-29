@@ -64,13 +64,14 @@ The operating time should go back to zero when the battery is replaced. The NGec
 ## Steps
 
 1. **Probe** (done). It answered the questions above.
-2. **Ride logger** (has recorded one real ride on the Pi). It starts when pedalling starts, and saves one file for each
-   ride and a summary with the battery data. The service runs on the Pi. The automatic end
-   and the start after a restart of the Pi are not tested there yet.
+2. **Ride logger** (works on the Pi). It starts when pedalling starts, and saves one file for each
+   ride and a summary with the battery data. The service started and ended
+   a short ride by itself. The start after a restart of the Pi is not tested yet.
 3. **Compare the NGeco with the Hammer** (works on the first real ride). `ride-compare` shows the difference, drift and
    missing data. In that ride, the Hammer read about 3% higher than the NGeco, with no missing data and no delay. A
-   crank meter normally reads a little higher than a trainer, so one meter or both are not exact. One ride is not enough
-   to say which. The logger also records the Hammer, so the Zwift file is not necessary.
+   crank meter normally reads a little higher than a trainer, so one meter or both are not exact. The
+   difference was almost the same number of watts in easy and hard blocks. One ride is not enough to say which meter is
+   wrong. Next: a spindown calibration of the Hammer, then a second ride. The logger also records the Hammer, so the Zwift file is not necessary.
 4. **Battery history and alerts.** The design depends on the probe results.
 5. **Live page** for a phone. Optional. Keep it light: the Pi is slow.
 6. **ECG recording.** Optional. Needs Bluetooth.
