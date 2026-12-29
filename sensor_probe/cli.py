@@ -61,6 +61,9 @@ def main():
     except Exception as error:
         if type(error).__name__ == "DriverNotFound":
             sys.exit("No ANT+ USB stick found. Plug it in, and check it with lsusb.")
+        if type(error).__name__ == "AntException":
+            sys.exit(f"The ANT+ stick stopped answering: {error}. "
+                     "Unplug it, plug it in again, and repeat the command.")
         if args.command.startswith("ble") and (
                 isinstance(error, FileNotFoundError) or "Bleak" in type(error).__name__):
             sys.exit(f"Bluetooth failed: {error or type(error).__name__}. "

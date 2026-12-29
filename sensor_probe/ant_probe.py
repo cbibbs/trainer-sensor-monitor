@@ -8,24 +8,52 @@ from openant.devices import ANTPLUS_NETWORK_KEY
 from openant.easy.channel import Channel
 from openant.easy.exception import AntException
 from openant.easy.node import Node
+from usb.core import USBError
 
 from . import ant_pages as pages
 from .recording import Recording, battery_text
 
 ANTPLUS_FREQUENCY = 57
+START_TRIES = 3
 PERIODS = {pages.HEART_RATE: 8070, pages.POWER: 8182}
 # The pages worth asking for, on top of what the sensor sends by itself.
 REQUESTS = {pages.HEART_RATE: (7, 1, 2, 3), pages.POWER: (82, 80, 81)}
 
 
-@contextmanager
-def _node():
-    node = Node()
+def _close(node):
+    """Reset the stick, so that it does not keep receiving with nobody listening."""
     try:
-        node.set_network_key(0, ANTPLUS_NETWORK_KEY)
-        yield node
+        node.ant.reset_system()
+    except USBError:
+        pass  # The stick is gone or stuck. The next start resets it again.
     finally:
         node.stop()
+
+
+def _open_node():
+    """Start the stick. Sometimes it does not answer; starting again also resets its USB side."""
+    for tries_left in reversed(range(START_TRIES)):
+        node = Node()
+        try:
+            node.set_network_key(0, ANTPLUS_NETWORK_KEY)
+            return node
+        except AntException:
+            _close(node)
+            if not tries_left:
+                raise
+            print("The ANT+ stick did not answer. Trying again...")
+        except BaseException:
+            _close(node)
+            raise
+
+
+@contextmanager
+def _node():
+    node = _open_node()
+    try:
+        yield node
+    finally:
+        _close(node)
 
 
 def _listen(node):

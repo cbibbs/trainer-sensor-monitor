@@ -39,6 +39,9 @@ The NGeco's voltage and status are not steady. In three runs on the same evening
 2.94 V, and the status went from "good" to "new", while the hours went up by 0.1. The cause is not known. One reading is
 not enough to judge the battery, so step 4 must use many readings.
 
+The ANT+ stick did not answer one time, when `ant-read` started soon after a scan. The cause is not proven. The probe
+now resets the stick when it stops, and tries again when it starts. The ride logger must also recover without help.
+
 We do not know how exact the H10 percentage is, or how it relates to the status. Only later readings can show this.
 
 ## What we know

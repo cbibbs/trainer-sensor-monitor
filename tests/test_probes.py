@@ -4,7 +4,10 @@ import asyncio
 import json
 from types import SimpleNamespace
 
-from sensor_probe import ant_pages, ant_probe, ble_probe
+import pytest
+from openant.easy.exception import AntException
+
+from sensor_probe import ant_pages, ant_probe, ble_probe, cli
 from sensor_probe import ble_values as values
 
 
@@ -23,6 +26,9 @@ class FakeChannel:
 
 class FakeNode:
     messages = []
+
+    def __init__(self):
+        self.ant = SimpleNamespace(reset_system=lambda: None)
 
     def set_network_key(self, *_):
         pass
@@ -53,6 +59,39 @@ def test_ant_scan_tells_two_power_sources_apart(monkeypatch, tmp_path, capsys):
     out = capsys.readouterr().out
     assert "device number 1000\n  made by: Saxonar (power2max)" in out
     assert "device number 2000\n  made by: Saris" in out
+
+
+def silent_node(silent_starts, log):
+    """A stick that does not answer the first few times it is started."""
+    class Silent(FakeNode):
+        def __init__(self):
+            log.append("start")
+            self.ant = SimpleNamespace(reset_system=lambda: log.append("reset"))
+
+        def set_network_key(self, *_):
+            if log.count("start") <= silent_starts:
+                raise AntException("Timed out while waiting for message")
+
+        def stop(self):
+            log.append("stop")
+
+    return Silent
+
+
+def test_ant_starts_again_when_the_stick_is_silent(monkeypatch, tmp_path):
+    log = []
+    monkeypatch.setattr(ant_probe, "Node", silent_node(2, log))
+    ant_probe.scan(0, tmp_path)
+    assert log == ["start", "reset", "stop"] * 3
+
+
+def test_ant_gives_up_with_a_clear_message(monkeypatch, tmp_path):
+    log = []
+    monkeypatch.setattr(ant_probe, "Node", silent_node(99, log))
+    monkeypatch.setattr("sys.argv", ["sensor-probe", "--folder", str(tmp_path), "ant-scan"])
+    with pytest.raises(SystemExit, match="Unplug it"):
+        cli.main()
+    assert log == ["start", "reset", "stop"] * ant_probe.START_TRIES
 
 
 def test_ant_read_writes_a_summary(monkeypatch, tmp_path):
