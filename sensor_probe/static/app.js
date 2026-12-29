@@ -16,6 +16,7 @@ const SMOOTHING = [1, 5, 10, 30];
 const DRIFT = 60;         // seconds in one average of the difference chart
 const LOW_POWER = 60;     // below this, a difference in percent says little
 const CHAIN_LOSS = [-4, -2];  // percent; DC Rainmaker's figure for a trainer against a crank meter
+const EFFORTS = [1, 2, 3, 5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 300, 480, 600, 900, 1200, 1800, 2700, 3600];  // seconds
 const CHARTS = [["power", "Power", "W"], ["heart_rate", "Heart rate", "bpm"], ["cadence", "Cadence", "rpm"]];
 const main = document.querySelector("main");
 
@@ -87,7 +88,7 @@ function readRide(text) {
     length = at + 1;
     const id = `${item.type}/${item.device}`;
     if (!devices.has(id)) {
-      devices.set(id, { kind: item.type, device: item.device, messages: 0, sums: {}, totals: [] });
+      devices.set(id, { kind: item.type, device: item.device, messages: 0, sums: {}, totals: [], rpm: [] });
     }
     const device = devices.get(id);
     device.messages += 1;
@@ -102,7 +103,10 @@ function readRide(text) {
     if (item.type === POWER && data[0] === 16) {
       add("power", data[6] + 256 * data[7]);
       device.totals.push([now, data[1], data[4] + 256 * data[5]]);
-      if (data[3] !== 255) add("cadence", data[3]);
+      if (data[3] !== 255) {
+        add("cadence", data[3]);
+        device.rpm[Math.floor(now)] = data[3];
+      }
     }
   }
   for (const device of devices.values()) {
@@ -111,7 +115,14 @@ function readRide(text) {
     }
   }
   for (const device of devices.values()) {
-    if (device.totals.length) device.watts = perSecond(device.totals, Math.ceil(now) + 1);
+    if (!device.totals.length) continue;
+    device.watts = perSecond(device.totals, Math.ceil(now) + 1);
+    // A value holds until the next one, but not longer than a normal gap.
+    let value = null, at = 0;
+    device.rpm = Array.from({ length: device.watts.length }, (_, second) => {
+      if (device.rpm[second] !== undefined) [value, at] = [device.rpm[second], second];
+      return second - at > POWER_GAP ? null : value;
+    });
   }
   return [...devices.values()].sort((a, b) => a.kind - b.kind || a.device - b.device);
 }
@@ -157,6 +168,24 @@ function smoothed(values, size) {
     if (value === null) return null;
     const from = Math.max(0, at - before), to = Math.min(values.length, at - before + size);
     return (sums[to] - sums[from]) / (counts[to] - counts[from]);
+  });
+}
+
+// Return the highest average for each length of time, or null if the ride is too short.
+function bestEfforts(values) {
+  const sums = [0], counts = [0];
+  values.forEach((value, at) => {
+    sums.push(sums[at] + (value ?? 0));
+    counts.push(counts[at] + (value === null ? 0 : 1));
+  });
+  return EFFORTS.map((size) => {
+    let best = null;
+    for (let end = size; end <= values.length; end += 1) {
+      const count = counts[end] - counts[end - size];
+      if (count < 0.95 * size) continue;  // Too much data is missing here.
+      best = Math.max(best ?? 0, (sums[end] - sums[end - size]) / count);
+    }
+    return best;
   });
 }
 
@@ -232,6 +261,11 @@ function clock(seconds) {
   return `${Math.floor(seconds / 60)}:${String(Math.round(seconds % 60)).padStart(2, "0")}`;
 }
 
+function duration(seconds) {
+  if (seconds < 60) return `${seconds} s`;
+  return seconds % 60 ? `${Math.floor(seconds / 60)} min ${seconds % 60} s` : `${seconds / 60} min`;
+}
+
 function signed(value, digits = 1) {
   return `${value > 0 ? "+" : ""}${value.toFixed(digits)}`;
 }
@@ -291,13 +325,17 @@ function roundStep(size, options) {
 }
 
 // Draw box.chart: { label, unit, step, lines: [{ name, color, values }] }, and if wanted
-// { range (in seconds), height, percent, zone, onZoom }.
+// { range (in seconds), height, percent, zone, onZoom }. With { lengths }, each value belongs to a
+// length of time, on an axis that gives short lengths more space.
 function draw(box) {
-  const { label, unit, step, lines, range, zone, onZoom, percent = false, height = 220 } = box.chart;
+  const { label, unit, step, lines, range, zone, onZoom, percent = false, height = 220, lengths } = box.chart;
   box.replaceChildren();
   const count = lines[0].values.length;
-  const [first, last] = range ?? [0, Math.max(1, count - 1) * step];
-  const from = Math.max(0, Math.floor(first / step)), to = Math.min(count - 1, Math.ceil(last / step));
+  const [first, last] = lengths ? [0, Math.log(lengths.at(-1))] : range ?? [0, Math.max(1, count - 1) * step];
+  const from = lengths ? 0 : Math.max(0, Math.floor(first / step));
+  const to = lengths ? count - 1 : Math.min(count - 1, Math.ceil(last / step));
+  const placeOf = (at) => lengths ? Math.log(lengths[at]) : at * step;
+  const nameOfPlace = (at) => lengths ? duration(lengths[at]) : clock(at * step);
   const width = box.clientWidth;
   if (!width) return;  // The page is not on the screen.
   const left = 44, right = width - 12, top = 10, bottom = height - 26;
@@ -327,9 +365,16 @@ function draw(box) {
     svg(root, "line", { x1: left, x2: right, y1: y(value), y2: y(value), class: value === (percent ? 0 : base) ? "axis" : "grid" });
     svg(root, "text", { x: left - 8, y: y(value) + 4, "text-anchor": "end" }, percent ? signed(value, 0) : value);
   }
-  const every = [5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600]
+  if (lengths) {
+    for (const size of [1, 5, 20, 60, 300, 1200, 3600]) {
+      if (size > lengths.at(-1) || (size === 300 && width < 420)) continue;
+      const place = x(Math.log(size));
+      svg(root, "text", { x: place, y: bottom + 18, "text-anchor": place > right - 24 ? "end" : "middle" }, duration(size));
+    }
+  }
+  const every = lengths ? Infinity : [5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600]
     .find((seconds) => (last - first) / seconds <= (right - left) / 70) || 7200;
-  for (let at = Math.ceil(first / every) * every; at <= last; at += every) {
+  for (let at = Math.ceil(first / every) * every; !lengths && at <= last; at += every) {
     svg(root, "text", { x: x(at), y: bottom + 18, "text-anchor": x(at) > right - 16 ? "end" : "middle" }, clock(at));
   }
 
@@ -338,7 +383,7 @@ function draw(box) {
     for (let at = from; at <= to; at += 1) {
       const value = line.values[at];
       if (value === null) { pen = false; continue; }
-      const place = Math.min(right, Math.max(left, x(at * step)));
+      const place = Math.min(right, Math.max(left, x(placeOf(at))));
       // The extra "h0" makes a single point between two gaps visible.
       path += `${pen ? "L" : "M"}${place.toFixed(1)} ${y(value).toFixed(1)}${pen ? "" : "h0"}`;
       pen = true;
@@ -353,12 +398,12 @@ function draw(box) {
   let current = from, start = null;
   function show(next) {
     current = Math.min(to, Math.max(from, next));
-    const place = Math.min(right, Math.max(left, x(current * step)));
+    const place = Math.min(right, Math.max(left, x(placeOf(current))));
     cross.setAttribute("x1", place);
     cross.setAttribute("x2", place);
     cross.setAttribute("visibility", "visible");
     tip.replaceChildren();
-    html(tip, "span", "", clock(current * step));
+    html(tip, "span", "", nameOfPlace(current));
     for (const line of lines) {
       const row = html(tip, "div");
       key(row, line.color);
@@ -380,7 +425,9 @@ function draw(box) {
   };
   root.addEventListener("pointermove", (event) => {
     const at = seconds(event);
-    show(Math.round(at / step));
+    if (lengths) show(lengths.reduce((near, size, i) =>
+      Math.abs(Math.log(size) - at) < Math.abs(Math.log(lengths[near]) - at) ? i : near, 0));
+    else show(Math.round(at / step));
     if (start === null) return;
     marked.setAttribute("x", x(Math.min(start, at)));
     marked.setAttribute("width", Math.abs(x(at) - x(start)));
@@ -425,10 +472,9 @@ function legend(parent, lines) {
 
 // --- Power comparison -------------------------------------------------------
 
-function showPower(page, meters, devices) {
-  // Put the crank meter first, so that the difference is always "trainer against crank".
-  const order = (meter) => meter.name.includes(CRANK) ? 0 : 1;
-  meters = [...meters].sort((a, b) => order(a) - order(b)).slice(0, MAX_LINES);
+// Draw the comparison. The charts of `followers` always show the same part of the ride as the power.
+function showPower(page, meters, devices, followers) {
+  meters = meters.slice(0, MAX_LINES);
   const lines = meters.map((meter, color) => ({ name: meter.name, color, values: meter.watts }));
   const [one, two] = lines;
   const middle = one.values.map((value, at) => mean(lines.slice(0, 2).map((line) => line.values[at])));
@@ -465,6 +511,11 @@ function showPower(page, meters, devices) {
       lines: lines.map((line) => ({ ...line, values: smoothed(line.values, smoothing) })),
       onZoom: (next) => { range = next ?? parts[0].range; update(); } };
     draw(chart);
+    for (const box of followers) {
+      box.chart.range = range;
+      if (box.source) box.chart.lines = box.source.map((line) => ({ ...line, values: smoothed(line.values, smoothing) }));
+      draw(box);
+    }
     const visible = lines.map((line) => line.values.slice(range[0], range[1] + 1));
     const both = visible[0].map((_, at) => visible.slice(0, 2).every((values) => values[at] !== null));
     stats.replaceChildren();
@@ -487,7 +538,34 @@ function showPower(page, meters, devices) {
     sizes.forEach((node, i) => node.setAttribute("aria-pressed", SMOOTHING[i] === smoothing));
   }
   page.ready.push(update);
+  if (meters.some((meter) => meter.rpm.some((value) => value))) {
+    const cadence = html(page, "section", "card");
+    html(cadence, "h2", "", "Cadence (rpm)");
+    html(cadence, "p", "seen", "This follows the zoom of the power chart. If power drops but cadence does not, look at the power meter.");
+    const measured = meters.map((meter, color) => ({ name: meter.name, color, values: meter.rpm }))
+      .filter((line) => line.values.some((value) => value));
+    legend(cadence, measured);
+    const box = html(cadence, "div", "chart");
+    box.source = measured;
+    box.chart = { label: "Cadence", unit: "rpm", step: 1, lines: measured };
+    followers.push(box);
+  }
 
+  const efforts = lines.map((line) => ({ ...line, values: bestEfforts(line.values) }));
+  const count = EFFORTS.filter((_, i) => efforts.some((line) => line.values[i] !== null)).length;
+  const showEfforts = () => {
+    const best = html(page, "section", "card");
+    html(best, "h2", "", "Best effort for each length (W)");
+    html(best, "p", "seen", "The highest average power for each length of time.");
+    legend(best, efforts);
+    html(best, "div", "chart").chart = { label: "Best effort", unit: "W", lengths: EFFORTS.slice(0, count),
+      lines: efforts.map((line) => ({ ...line, values: line.values.slice(0, count) })) };
+  };
+  showDrift(page, lines, meters, devices, parts[0].range);
+  showEfforts();
+}
+
+function showDrift(page, [one, two], meters, devices, range) {
   if (!two) return;
   const pair = [one, two].map((line, i, both) => smoothed(
     line.values.map((value, at) => both[1 - i].values[at] === null ? null : value), DRIFT));
@@ -501,7 +579,7 @@ function showPower(page, meters, devices) {
   html(drift, "p", "seen", `Average of ${DRIFT} seconds, without parts below ${LOW_POWER} W.` + (zone
     ? ` The green area is ${-zone[1]} to ${-zone[0]}% below the crank meter, because the chain takes some power.`
       + " A trainer that corrects for this loss should be near 0%." : ""));
-  html(drift, "div", "chart").chart = { label: "Difference", unit: "%", step: 1, range: parts[0].range,
+  html(drift, "div", "chart").chart = { label: "Difference", unit: "%", step: 1, range,
     percent: true, zone, lines: [{ name: two.name, color: 1, values: difference }] };
 }
 
@@ -575,7 +653,7 @@ function showRide(page, name, summary, devices, live, speed) {
     device.made_by = sensor.made_by || known?.made_by;
     device.summary = sensor;
   }
-  const columns = [];
+  const columns = [], followers = [];
   for (const [key, label, unit] of CHARTS) {
     const shown = devices.filter((device) => device[key]?.some((value) => value));
     const makers = shown.map((device) => device.made_by || "Unknown maker");
@@ -583,15 +661,19 @@ function showRide(page, name, summary, devices, live, speed) {
       const same = makers.filter((maker) => maker === makers[i]).length > 1;
       device.name = same ? `${makers[i]} ${device.device}` : makers[i];
     }
+    // Put the crank meter first, so that the difference is always "trainer against crank".
+    shown.sort((a, b) => b.name.includes(CRANK) - a.name.includes(CRANK));
     const lines = shown.map((device, color) => ({ name: device.name, color, values: device[key] }));
     if (!lines.length) continue;
-    if (key === "power") showPower(page, shown, devices);
-    else {
+    if (key === "power") showPower(page, shown, devices, followers);
+    else if (key === "heart_rate" || !shown.every((device) => device.watts)) {
       const card = html(page, "section", "card");
       html(card, "h2", "", `${label} (${unit})`);
       const drawn = lines.slice(0, MAX_LINES);
       legend(card, drawn);
-      html(card, "div", "chart").chart = { label, unit, step: STEP, lines: drawn };
+      const box = html(card, "div", "chart");
+      box.chart = { label, unit, step: STEP, lines: drawn };
+      followers.push(box);
     }
     for (const line of lines) columns.push([`${line.name}, ${unit}`, line.values]);
   }
