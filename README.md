@@ -118,6 +118,28 @@ before you use `ant-scan` or `ant-read`:
 sudo systemctl stop ride-log@$USER
 ```
 
+## Web page
+
+The web page shows two things:
+
+- **Devices:** every ANT+ device that the logger sees now or saw before, also bike lights or sensors of a neighbour.
+- **Rides:** each ride with charts of power, heart rate and cadence, and the devices in it.
+
+The Pi only sends files, and your browser does the calculations. To start the page with the Pi:
+
+```bash
+sudo cp deploy/ride-log@.service deploy/ride-web@.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable ride-log@$USER ride-web@$USER
+sudo systemctl restart ride-log@$USER ride-web@$USER
+```
+
+Then open `http://NAME.local:8080/`, where `NAME` is the output of `hostname` on the Pi. If that does not work, use the
+first address from `hostname -I`. The page has no password, so everybody in your home network can open it. Do not make
+it available from the internet.
+
+The logger keeps the list of devices in `recordings/devices.json`. It keeps raw messages only during a ride.
+
 ## Privacy
 
 `recordings/` holds heart data and serial numbers. Git ignores it. This repository is public, so do not add those files.

@@ -25,7 +25,11 @@ def parser():
     ble.add_argument("address", help="address from ble-scan")
     ble.add_argument("--pair", action="store_true", help="pair before reading")
     add("report", "Compare the results so far.")
-    add("ride-log", "Record rides. Each ride starts and stops by itself.")
+    live = "file with the devices that the logger sees now (default: live.json in the folder)"
+    add("ride-log", "Record rides. Each ride starts and stops by itself.").add_argument("--live", help=live)
+    web = add("web", "Show the devices and the rides on a web page in the home network.")
+    web.add_argument("--port", type=int, default=8080)
+    web.add_argument("--live", help=live)
     add("ride-list", "List the recorded rides.")
     ride = add("ride-compare", "Compare the two power meters in one ride.")
     ride.add_argument("file", nargs="?", help="a -ride.jsonl file (default: the newest ride)")
@@ -39,7 +43,11 @@ def run(args):
         return True
     if args.command == "ride-log":
         from . import rides
-        rides.log(args.folder)
+        rides.log(args.folder, args.live)
+        return True
+    if args.command == "web":
+        from . import web
+        web.serve(args.folder, args.live, args.port)
         return True
     if args.command == "ride-list":
         from . import rides

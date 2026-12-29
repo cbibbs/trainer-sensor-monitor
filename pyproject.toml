@@ -18,6 +18,7 @@ sensor-probe = "sensor_probe.cli:main"
 
 [tool.setuptools]
 packages = ["sensor_probe"]
+package-data = {sensor_probe = ["static/*"]}
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

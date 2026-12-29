@@ -9,6 +9,7 @@ from collections import deque
 from pathlib import Path
 
 from . import ant_pages as pages
+from .devices import DeviceList
 from .recording import Recording, battery_text
 
 START_AFTER = 10    # seconds of pedalling before a ride starts
@@ -39,8 +40,6 @@ class RideLogger:
         return self.recording is not None
 
     def message(self, now, wall, number, kind, data):
-        if kind not in pages.DEVICE_TYPES:
-            return
         item = (now, wall, number, kind, bytes(data[:8]))
         if self._is_pedalling(number, kind, data):
             if self._last_pedal is None or now - self._last_pedal > PEDAL_GAP:
@@ -100,7 +99,7 @@ class RideLogger:
             return
         sensors = []
         for (kind, number), sensor in sorted(self._sensors.items()):
-            out = {"type": pages.DEVICE_TYPES[kind], "device": number,
+            out = {"type": pages.type_name(kind), "device": number,
                    "made_by": sensor.get("manufacturer"), "battery": sensor.get("battery"),
                    "volts_range": sensor.get("volts_range")}
             for key, pairs in sensor["totals"].items():
@@ -121,33 +120,41 @@ class RideLogger:
         print(f"Ride saved: {path}")
 
 
-def _listen(node, logger):
+def _listen(node, logger, devices):
     """Pass data to the logger until the stick goes silent."""
     from .ant_probe import open_scan
     messages = queue.Queue()
 
     def on_data(data):
         if len(data) >= 13:
-            messages.put((time.monotonic(), time.time(), data[9] | data[10] << 8, data[11], data))
+            messages.put((time.monotonic(), time.time(), data[9] | data[10] << 8,
+                          data[11] & 0x7F, data))  # The top bit only says "pairing".
 
     open_scan(node, on_data)
     last = time.monotonic()
+
+    def tick(now):
+        logger.tick(now)
+        devices.tick(now, time.time(), logger.recording.path.stem if logger.riding else None)
+
     while True:
         try:
             item = messages.get(timeout=1)
         except queue.Empty:
             now = time.monotonic()
-            logger.tick(now)
+            tick(now)
             if now - last > (SILENT_RIDING if logger.riding else SILENT_IDLE):
                 return
         else:
             last = item[0]
             logger.message(*item)
-            logger.tick(last)
+            now, _, number, kind, data = item
+            devices.message(now, number, kind, data)
+            tick(last)
 
 
-def log(folder):
-    """Record rides until the program is stopped."""
+def log(folder, live=None):
+    """Record rides until the program is stopped. `live` is the file for the web page."""
     from openant.base.driver import DriverNotFound
     from openant.easy.exception import AntException
     from usb.core import USBError
@@ -161,21 +168,25 @@ def log(folder):
     # Without this, openant writes a line for each failed read when the stick is unplugged.
     logging.getLogger("openant").setLevel(logging.ERROR)
     logger = RideLogger(folder)
+    devices = DeviceList(folder, live)
     print("Waiting for a ride. Start to pedal.")
     try:
         while True:
             try:
                 with open_node() as node:
-                    _listen(node, logger)
+                    _listen(node, logger, devices)
             except (AntException, DriverNotFound, USBError) as error:
-                print(f"ANT+ stick problem: {str(error) or type(error).__name__}. "
-                      f"Trying again in {RETRY_WAIT} s.")
+                devices.problem = f"ANT+ stick problem: {str(error) or type(error).__name__}."
+                print(f"{devices.problem} Trying again in {RETRY_WAIT} s.")
                 logger.tick(time.monotonic())
+                devices.tick(time.monotonic(), time.time(),
+                             logger.recording.path.stem if logger.riding else None)
                 time.sleep(RETRY_WAIT)
     except KeyboardInterrupt:
         print("Stopped.")
     finally:
         logger.finish()
+        devices.close(time.monotonic(), time.time())
 
 
 def table(folder):

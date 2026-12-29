@@ -97,7 +97,7 @@ def scan(seconds, folder):
     if not devices:
         print("No ANT+ sensors found.")
     for (kind, number), device in sorted(devices.items()):
-        name = pages.DEVICE_TYPES.get(kind, f"type {kind}")
+        name = pages.type_name(kind)
         print(f"\n{name}, device number {number}")
         print(f"  made by: {device.get('manufacturer', 'not received')}")
         print(f"  battery: {battery_text(device.get('battery'))}")

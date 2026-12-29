@@ -5,7 +5,9 @@ Description=Trainer sensor monitor: ride logger for %i
 [Service]
 User=%i
 WorkingDirectory=/home/%i/trainer-sensor-monitor
-ExecStart=/home/%i/trainer-sensor-monitor/.venv/bin/sensor-probe ride-log
+ExecStart=/home/%i/trainer-sensor-monitor/.venv/bin/sensor-probe ride-log --live /run/ride-log/live.json
+# The web page reads its live data here. This folder is in memory, so it does not wear out the SD card.
+RuntimeDirectory=ride-log
 Environment=PYTHONUNBUFFERED=1
 Restart=always
 RestartSec=10

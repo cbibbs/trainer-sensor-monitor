@@ -73,17 +73,21 @@ The operating time should go back to zero when the battery is replaced. The NGec
    difference was almost the same number of watts in easy and hard blocks. One ride is not enough to say which meter is
    wrong. Next: a spindown calibration of the Hammer, then a second ride. The logger also records the Hammer, so the Zwift file is not necessary.
 4. **Battery history and alerts.** The design depends on the probe results.
-5. **Live page** for a phone. Optional. Keep it light: the Pi is slow.
+5. **Web page** (tested only with simulated data). It shows every ANT+ device that the logger sees, and the data of each
+   ride.
 6. **ECG recording.** Optional. Needs Bluetooth.
 
-Do not design steps 4 to 6 in detail before there are results from more real rides.
+Do not design steps 4 and 6 in detail before there are results from more real rides.
 
 ## Decisions
 
 | Decision | Reason |
 |---|---|
 | Write our own ride logger | The page of [PowerLogger](https://codeberg.org/nielsveenman/PowerLogger) mentions no automatic start with pedalling and no sensor battery data. |
-| Record raw messages of all power, heart rate and trainer sensors | We can decode them again, and step 3 needs the Hammer too. |
+| Record raw messages of all ANT+ devices during a ride | We can decode them again, and step 3 needs the Hammer too. |
+| Outside a ride, keep only a list of the devices, without raw messages | Raw messages all day would fill the SD card. |
+| The browser decodes the rides and draws the charts; the Pi only sends files | The Pi is slow, and the logger must not lose messages. |
+| The web page is a separate service, and gets live data from a file in memory | Only one program can use the ANT+ stick. A problem in the page cannot stop the logger, and the SD card does not wear out. |
 | Compare second by second, from the running total in ANT+ page 16 | The average of the received messages depends on lost messages, sleep and zeros, so it is not fair. |
 | Compare by power only in 30-second blocks with an even effort | Sorting single seconds gave a false pattern, because the two meters do not follow short changes in the same way. |
 | Probe first | We do not know what the sensors send. |

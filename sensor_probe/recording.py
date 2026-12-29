@@ -37,6 +37,15 @@ class Recording:
         print(f"\nSaved {self.path} and {path.name}")
 
 
+def write_json(path, value):
+    """Replace a file in one step, so that a reader never sees half of it."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(path.name + ".tmp")
+    temporary.write_text(json.dumps(value) + "\n")
+    temporary.replace(path)
+
+
 def battery_text(battery):
     if not battery:
         return "nothing received"
