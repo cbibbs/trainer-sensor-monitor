@@ -3,7 +3,7 @@
 A Raspberry Pi next to a bike trainer listens to the sensors that Zwift does not use.
 The first goal is to find out how much battery information those sensors really send.
 
-**Status:** `ant-scan` has run on the Pi with a real power meter. `ant-read` and the Bluetooth commands have not run with real sensors yet.
+**Status:** `ant-scan` and `ant-read power` have run on the Pi with a real power meter. `ant-read hr` and the Bluetooth commands have not run with real sensors yet.
 See [docs/plan.md](docs/plan.md) for the plan and the reasons.
 
 ## Install on the Pi

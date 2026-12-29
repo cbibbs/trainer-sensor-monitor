@@ -21,17 +21,21 @@ Battery data over ANT+ **or** Bluetooth is enough for each sensor. ANT+ comes fi
 
 ## Answers
 
-From the first real scan on the Pi (`ant-scan`, 30 s, 2026-12-28, without the H10):
+From the first real runs on the Pi (`ant-scan` and `ant-read power`, 2026-12-28, without the H10):
 
 | Question | Answer |
 |---|---|
-| 1. NGeco, page 82 | **Yes.** The NGeco sends page 82, and `ant-scan` receives it without a request. It fills in the voltage, the status and the hours of use. That is more than "low". `ant-read` has not run yet. |
+| 1. NGeco, page 82 | **Yes.** The NGeco sends page 82, and `ant-scan` receives it without a request. It fills in the voltage, the status and the hours of use. That is more than "low". It also accepts the request from `ant-read`. |
 | 2. NGeco, Bluetooth | Not necessary, because ANT+ gives the data. |
 | 3. H10, page 7 | Not tested. |
 | 4. H10, Bluetooth | Not tested. Necessary only if ANT+ gives no useful data. |
 
 The "made by" line separates the two power meters: the NGeco shows "Saxonar (power2max)", and the Hammer shows "Saris".
-The Hammer sent no battery page in this scan.
+The Hammer sent no battery page in the scan.
+
+The NGeco's voltage and status are not steady. Between two runs on the same evening, the voltage went from 2.79 V to
+2.95 V and the status from "good" to "new", while the hours went up by 0.1. The cause is not known. One reading is
+not enough to judge the battery, so step 4 must use many readings.
 
 ## What we know
 
