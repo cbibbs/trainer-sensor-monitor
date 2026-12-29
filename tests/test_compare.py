@@ -2,6 +2,7 @@
 
 import json
 import math
+import random
 
 from sensor_probe import compare
 
@@ -76,3 +77,18 @@ def test_text(tmp_path):
 def test_needs_two_meters(tmp_path):
     (tmp_path / "x-ride.jsonl").write_text("")
     assert "needs two" in compare.compare(tmp_path / "x-ride.jsonl")
+
+
+def test_a_restless_meter_does_not_change_the_power_table():
+    """Efforts at 80 W and 200 W, with a crank meter that is 3% low and much more restless."""
+    noise = random.Random(1)
+    pairs = [(second, watts * 0.97 + noise.gauss(0, 20), watts + noise.gauss(0, 3))
+             for second in range(1800) for watts in [200 if second // 300 % 2 else 80]]
+
+    def percent(rows, low, high):
+        rows = [row for row in rows if low <= (row[1] + row[2]) / 2 < high]
+        return 100 * (sum(row[1] for row in rows) / sum(row[2] for row in rows) - 1)
+
+    assert percent(pairs, 150, 200) < -6 and percent(pairs, 200, 250) > 0  # the false result
+    steady = compare.steady_blocks(pairs)
+    assert abs(percent(steady, 150, 250) + 3) < 1 and abs(percent(steady, 0, 150) + 3) < 2.5

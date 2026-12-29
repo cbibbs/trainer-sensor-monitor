@@ -66,8 +66,10 @@ The operating time should go back to zero when the battery is replaced. The NGec
 1. **Probe** (done). It answered the questions above.
 2. **Ride logger** (has recorded one real ride on the Pi). It starts when pedalling starts, and saves one file for each
    ride and a summary with the battery data. The automatic end and the start with the Pi are not tested there yet.
-3. **Compare the NGeco with the Hammer** (written, needs a run on the Pi). `ride-compare` shows the difference, drift and
-   missing data. The logger also records the Hammer, so the Zwift file is not necessary.
+3. **Compare the NGeco with the Hammer** (works on the first real ride). `ride-compare` shows the difference, drift and
+   missing data. In that ride, the Hammer read about 3% higher than the NGeco, with no missing data and no delay. A
+   crank meter normally reads a little higher than a trainer, so one meter or both are not exact. One ride is not enough
+   to say which. The logger also records the Hammer, so the Zwift file is not necessary.
 4. **Battery history and alerts.** The design depends on the probe results.
 5. **Live page** for a phone. Optional. Keep it light: the Pi is slow.
 6. **ECG recording.** Optional. Needs Bluetooth.
@@ -81,6 +83,7 @@ Do not design steps 4 to 6 in detail before there are results from more real rid
 | Write our own ride logger | The page of [PowerLogger](https://codeberg.org/nielsveenman/PowerLogger) mentions no automatic start with pedalling and no sensor battery data. |
 | Record raw messages of all power, heart rate and trainer sensors | We can decode them again, and step 3 needs the Hammer too. |
 | Compare second by second, from the running total in ANT+ page 16 | The average of the received messages depends on lost messages, sleep and zeros, so it is not fair. |
+| Compare by power only in 30-second blocks with an even effort | Sorting single seconds gave a false pattern, because the two meters do not follow short changes in the same way. |
 | Probe first | We do not know what the sensors send. |
 | Read the NGeco over ANT+ | Many receivers can listen at the same time. |
 | Read the H10 over ANT+ for heart rate and battery; Bluetooth is optional | The H10 sends its battery percentage over ANT+. The Pi has no Bluetooth, so only ECG needs an adapter or another computer. |

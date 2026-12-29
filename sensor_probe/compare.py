@@ -14,7 +14,9 @@ from . import ant_pages as pages
 MAX_GAP = 5      # seconds; a longer gap counts as missing data
 MAX_LAG = 10     # seconds that one meter can be behind the other
 BLOCK = 300      # seconds in one row of the drift table
-RANGES = ((0, 100), (100, 150), (150, 200), (200, 250), (250, 10_000))
+STEADY = 30      # seconds in one block of the power table
+STEADY_CHANGE = 0.15  # leave out blocks in which the power changes more than this
+RANGES = ((0, 125), (125, 175), (175, 225), (225, 275), (275, 10_000))
 
 
 def load(path):
@@ -103,6 +105,26 @@ def _row(label, pairs):
     return f"| {label} | {len(pairs)} | {a:.1f} W | {b:.1f} W | {a - b:+.1f} W{percent} |"
 
 
+def steady_blocks(pairs):
+    """Return the average of each 30-second block with an even effort.
+
+    Sorting single seconds by power gives false differences. If one meter is more
+    restless, its high seconds land in the high range and its low seconds in the low range.
+    """
+    blocks = {}
+    for pair in pairs:
+        blocks.setdefault(pair[0] // STEADY, []).append(pair)
+    out = []
+    for block in blocks.values():
+        if len(block) < STEADY:
+            continue
+        parts = [sum(a + b for _, a, b in block[at:at + 10]) for at in range(0, STEADY, 10)]
+        if max(parts) - min(parts) <= STEADY_CHANGE * max(parts):
+            out.append((block[0][0], sum(a for _, a, _ in block) / STEADY,
+                        sum(b for _, _, b in block) / STEADY))
+    return out
+
+
 def compare(path):
     """Return a Markdown text that compares the two power meters in a ride."""
     meters = load(path)
@@ -119,6 +141,7 @@ def compare(path):
     lag, score = best_lag(a, b)
     pairs = _pairs(a, b, lag)
     both = [pair for pair in pairs if pair[1] > 0 and pair[2] > 0]
+    steady = steady_blocks(both)
     length = last - first + 1
 
     out = [f"Ride: {Path(path).name}, {length / 60:.1f} minutes", ""]
@@ -134,9 +157,10 @@ def compare(path):
     for start in range(first, last + 1, BLOCK):
         block = [pair for pair in both if start <= pair[0] < start + BLOCK]
         out.append(_row(f"{(start - first) // 60} to {(start - first + BLOCK) // 60}", block))
-    out += ["", "By power (average of the two meters):", "", "| Watts " + head, line]
+    out += ["", f"By power, {STEADY}-second blocks with an even effort:", "",
+            "| Watts " + head.replace("Seconds", "Blocks"), line]
     for low, high in RANGES:
-        part = [pair for pair in both if low <= (pair[1] + pair[2]) / 2 < high]
+        part = [pair for pair in steady if low <= (pair[1] + pair[2]) / 2 < high]
         out.append(_row(f"{low} to {high}" if high < 10_000 else f"above {low}", part))
     return "\n".join(out)
 
